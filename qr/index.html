@@ -347,7 +347,9 @@
     g.fillStyle = glow; g.fillRect(0, 0, W, H);
 
     // 相机插值
-    var S = U * (0.0183 + (0.84 / N - 0.0183) * m);
+    var S_tree = Math.min(W * 0.92 / 52.4, (H * 0.475 + U * 0.07) / 21.7);
+    var S_qr = U * 0.84 / N;
+    var S = S_tree + (S_qr - S_tree) * m;
     var cx = W / 2;
     var cy = H / 2 + U * 0.07 * (1 - m);
     var yaw = yawT * (1 - m);
