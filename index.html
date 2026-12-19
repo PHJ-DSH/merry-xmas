@@ -107,7 +107,9 @@ window.__perf = { n: 0, sum: 0, max: 0 };
   var X, Y, Z, N, PA, PC;
   var GARLAND = [], ORN = [], SNOW = [], FW = [], FWQ = [];
   var auroraTex = null;
-  var starSprite = null, ornSprites = [];
+  var starSprite = null, ornSprites = [], flakeSprite = null, flakeGlow = null;
+  var FIN_T0 = 13.5, FIN_PERIOD = 24, FIN_SN = 3.3, FIN_STAR = 1.5;
+  var lastFinCycle = -1;
   var t0 = 0, nextFw = 0;
 
   // ---------- 开场「电影」时间轴（秒） ----------
@@ -323,6 +325,62 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     ball.addColorStop(1, 'rgba(0,0,0,0.85)');
     g.fillStyle = ball;
     g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fill();
+    return c;
+  }
+
+  // ---------- 大雪花贴图（六臂结晶，带分叉） ----------
+  function makeSnowflake(size) {
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var g = c.getContext('2d');
+    var cx = size / 2, cy = size / 2;
+    g.translate(cx, cy);
+    var R = size * 0.40;
+
+    var gl = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.15);
+    gl.addColorStop(0, 'rgba(190,230,255,0.32)');
+    gl.addColorStop(0.45, 'rgba(140,205,255,0.10)');
+    gl.addColorStop(1, 'rgba(120,190,255,0)');
+    g.fillStyle = gl;
+    g.beginPath(); g.arc(0, 0, R * 1.15, 0, 6.2832); g.fill();
+
+    for (var k = 0; k < 6; k++) {
+      g.save();
+      g.rotate(k * Math.PI / 3);
+      g.strokeStyle = 'rgba(236,249,255,0.95)';
+      g.lineCap = 'round';
+      g.lineWidth = size * 0.014;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+      for (var b = 0; b < 4; b++) {
+        var at = R * (0.26 + b * 0.175);
+        var len = R * (0.30 - b * 0.052);
+        var ang = Math.PI / 3 * 0.92;
+        g.lineWidth = size * (b === 0 ? 0.0105 : 0.0085);
+        g.beginPath();
+        g.moveTo(0, -at);
+        g.lineTo(Math.sin(ang) * len, -at - Math.cos(ang) * len);
+        g.moveTo(0, -at);
+        g.lineTo(-Math.sin(ang) * len, -at - Math.cos(ang) * len);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(238,250,255,0.95)';
+      g.beginPath();
+      g.moveTo(0, -R - size * 0.022);
+      g.lineTo(size * 0.015, -R + size * 0.014);
+      g.lineTo(0, -R + size * 0.050);
+      g.lineTo(-size * 0.015, -R + size * 0.014);
+      g.closePath(); g.fill();
+      g.restore();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath();
+    for (var h = 0; h < 6; h++) {
+      var a = h * Math.PI / 3 + Math.PI / 6;
+      var rr2 = size * 0.034;
+      var x = Math.cos(a) * rr2, y = Math.sin(a) * rr2;
+      if (h === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath(); g.fill();
     return c;
   }
 
@@ -570,6 +628,8 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     ornSprites = ['#e0464f', '#f3b455', '#e8e2c8', '#5aa6e8', '#c86ad8'].map(function (c) {
       return makeOrnament(c, Math.round(Math.min(SW, SH) * 0.075));
     });
+    flakeSprite = makeSnowflake(Math.round(Math.min(SW, SH) * 0.5));
+    flakeGlow = blurCanvas(flakeSprite, 6);
     buildCodeCanvas();
     buildTitle();
     makeSnow();
@@ -843,7 +903,11 @@ window.__perf = { n: 0, sum: 0, max: 0 };
       nextFw = tl + 2.2 + Math.random() * 0.8;
       return;
     }
-    if (volleyDone && tl > nextFw) {
+    // 收尾演出（雪花→星星）期间不放普通烟花，但延迟队列照常处理
+    var _ft = tl - FIN_T0;
+    var _fT = _ft >= 0 ? (_ft % FIN_PERIOD) : -1;
+    var _inFin = _fT >= 0 && _fT < FIN_SN + FIN_STAR + 0.1;
+    if (!_inFin && volleyDone && tl > nextFw) {
       var side = Math.random() < 0.5;
       var fx = side ? SW * (0.10 + Math.random() * 0.20) : SW * (0.70 + Math.random() * 0.20);
       var fy = SH * (0.11 + Math.random() * 0.22);
@@ -940,6 +1004,79 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     }
   }
 
+  // ---------- 收尾演出：雪花开满屏幕 → 收拢 → 星星绽放 ----------
+  function drawFlake(x, y, size, rot, alpha) {
+    if (size < 2) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(flakeGlow, -size / 2, -size / 2, size, size);
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.drawImage(flakeSprite, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
+  function drawFinale(tShow, starScr) {
+    var ft = tShow - FIN_T0;
+    if (ft < 0) return;
+    var cyc = Math.floor(ft / FIN_PERIOD);
+    var fT = ft - cyc * FIN_PERIOD;
+    if (fT >= FIN_SN + FIN_STAR) return;
+
+    var cx = SW * 0.5, cy = SH * 0.40;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (fT < FIN_SN) {
+      var t = fT;
+      var appear = Math.min(1, t / 0.85);
+      appear = 1 - Math.pow(1 - appear, 3);
+      var k = 0;
+      if (t > FIN_SN - 0.8) {
+        k = (t - (FIN_SN - 0.8)) / 0.8;
+        k = k * k;
+      }
+      var grow = appear * (1 - k);
+      var sx = cx + (starScr.x - cx) * k;
+      var sy = cy + (starScr.y - cy) * k;
+      var size = Math.min(SW, SH) * 0.94 * grow;
+      drawFlake(sx, sy, size, t * 0.45 + k * 4.5, 0.95);
+      for (var i = 0; i < 6; i++) {
+        var ang = i * 1.047 + t * 0.25 * (i % 2 ? 1 : -1);
+        var orb = Math.min(SW, SH) * (0.27 + 0.05 * Math.sin(t * 1.3 + i));
+        var ox = cx + Math.cos(ang) * orb * (1 - k) + (starScr.x - cx) * k;
+        var oy = cy + Math.sin(ang) * orb * 1.1 * (1 - k) + (starScr.y - cy) * k;
+        var os = Math.min(SW, SH) * (0.10 + 0.04 * (i % 3)) * appear * (1 - k);
+        drawFlake(ox, oy, os, -t * (0.5 + i * 0.12), 0.55);
+      }
+    } else {
+      var st2 = fT - FIN_SN;
+      var fa = Math.exp(-st2 * 2.6);
+      var pop = 1 + 1.5 * Math.exp(-st2 * 4.0);
+      var base = 3.0 * (PFOCAL / CAM_DIST) * (SW / PW);
+      var ss = base * 1.5 * pop;
+      ctx.globalAlpha = Math.max(0, Math.min(1, 1 - st2 / FIN_STAR));
+      ctx.drawImage(starSprite, starScr.x - ss / 2, starScr.y - ss / 2, ss, ss);
+      ctx.globalAlpha = 1;
+      for (var r2 = 0; r2 < 2; r2++) {
+        var rr = SW * 0.04 + (st2 * 0.9 + r2 * 0.28) * SW * 0.55;
+        var al = Math.max(0, 0.55 * Math.exp(-st2 * 2.2) * (1 - r2 * 0.4));
+        ctx.strokeStyle = 'rgba(255,232,180,' + al.toFixed(3) + ')';
+        ctx.lineWidth = Math.max(2, SH * 0.0022);
+        ctx.beginPath(); ctx.arc(starScr.x, starScr.y, rr, 0, 6.2832); ctx.stroke();
+      }
+      var fl = SW * (0.15 + 0.35 * (1 - fa));
+      var lg = ctx.createLinearGradient(starScr.x - fl, starScr.y, starScr.x + fl, starScr.y);
+      lg.addColorStop(0, 'rgba(255,224,160,0)');
+      lg.addColorStop(0.5, 'rgba(255,246,222,' + (0.85 * fa).toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(255,224,160,0)');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = Math.max(2, SH * 0.0036);
+      ctx.beginPath(); ctx.moveTo(starScr.x - fl, starScr.y); ctx.lineTo(starScr.x + fl, starScr.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function replay() {
     t0 = performance.now() / 1000;
     FW.length = 0;
@@ -949,6 +1086,7 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     volleyDone = false;
     METEORS.length = 0;
     nextMeteorT = 6.5;
+    lastFinCycle = -1;
     lastTitleAlpha = -1;
   }
 
@@ -1137,6 +1275,23 @@ window.__perf = { n: 0, sum: 0, max: 0 };
 
     // 开场流星 + 之后不定时划过的流星
     drawMeteors(tShow);
+
+    // ---- 收尾演出：雪花开满屏幕 → 收拢 → 星星绽放 ----
+    var starScr = top ? { x: top.x * SX, y: top.y * SY } : { x: SW * 0.5, y: SH * 0.12 };
+    var ft = tShow - FIN_T0;
+    if (ft >= 0) {
+      var fcyc = Math.floor(ft / FIN_PERIOD);
+      var fT2 = ft - fcyc * FIN_PERIOD;
+      if (fT2 >= FIN_SN && fcyc !== lastFinCycle) {
+        lastFinCycle = fcyc;
+        spawnBurst(starScr.x, starScr.y, FW_PAL[0], 1.15);
+        FWQ.push({ at: tShow + 0.45, x: SW * 0.18, y: SH * 0.22, pal: FW_PAL[0] });
+        FWQ.push({ at: tShow + 0.80, x: SW * 0.82, y: SH * 0.20, pal: FW_PAL[2] });
+        FWQ.push({ at: tShow + 1.15, x: SW * 0.10, y: SH * 0.34, pal: FW_PAL[3] });
+        FWQ.push({ at: tShow + 1.50, x: SW * 0.90, y: SH * 0.30, pal: FW_PAL[1] });
+      }
+    }
+    drawFinale(tShow, starScr);
 
     drawCode(dt);
 
