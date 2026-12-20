@@ -61,6 +61,109 @@
     transition: opacity 1.4s ease;
   }
   #hint.gone { opacity: 0; }
+
+  /* ---------- 信笺：开场动画播完后双击圣诞树打开 ---------- */
+  #letterOverlay {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 42%, rgba(10,22,40,.58) 0%, rgba(2,6,14,.86) 72%, rgba(1,3,8,.94) 100%);
+    -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    transition: opacity .45s ease, visibility 0s linear .45s;
+  }
+  #letterOverlay.show {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transition: opacity .45s ease, visibility 0s;
+  }
+  #letterOverlay .env {
+    position: absolute;
+    width: min(72vw, 330px); aspect-ratio: 1.55;
+    border-radius: 12px;
+    background: linear-gradient(155deg, #93202f 0%, #711424 55%, #57101c 100%);
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,225,170,.28);
+    perspective: 900px;
+    opacity: 0; transform: translateY(18px) scale(.8);
+    transition: transform .65s cubic-bezier(.2,.9,.3,1.25), opacity .5s ease;
+  }
+  #letterOverlay.show .env { opacity: 1; transform: none; transition-delay: .12s; }
+  #letterOverlay.unfold .env { opacity: 0; transform: translateY(40px) scale(.86); transition: transform .55s ease, opacity .5s ease .28s; }
+  #letterOverlay .env::before {
+    content: ""; position: absolute; inset: 0; border-radius: 12px;
+    background:
+      linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(255,220,160,.42) 50%, transparent calc(50% + 1px)),
+      linear-gradient(to bottom left, transparent calc(50% - 1px), rgba(255,220,160,.42) 50%, transparent calc(50% + 1px));
+    pointer-events: none;
+  }
+  #letterOverlay .flap {
+    position: absolute; left: 0; top: 0; width: 100%; height: 62%;
+    background: linear-gradient(180deg, #a92a3d 0%, #8a1a2b 70%, #761525 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    border-radius: 12px 12px 0 0;
+    transform-origin: top center;
+    transition: transform .75s cubic-bezier(.55,0,.25,1);
+    backface-visibility: hidden;
+    z-index: 2;
+  }
+  #letterOverlay.unfold .flap { transform: rotateX(180deg); }
+  #letterOverlay .seal {
+    position: absolute; left: 50%; top: 64%; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+    border-radius: 50%; z-index: 3;
+    background: radial-gradient(circle at 35% 30%, #ffe9a8 0%, #e2a63a 55%, #a86a13 100%);
+    box-shadow: 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 3px rgba(255,240,200,.35);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .3s ease;
+  }
+  #letterOverlay.unfold .seal { opacity: 0; }
+  #letterOverlay .seal svg { width: 26px; height: 26px; display: block; }
+
+  #letterOverlay .paper {
+    position: relative; z-index: 1;
+    width: min(88vw, 560px); max-height: 86vh; overflow: auto;
+    box-sizing: border-box;
+    padding: clamp(26px, 6.4vw, 48px) clamp(22px, 6.4vw, 52px) clamp(24px, 5vw, 38px);
+    border-radius: 6px;
+    background:
+      radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 55%),
+      linear-gradient(165deg, #fbf4e2 0%, #f5e8cd 100%);
+    box-shadow: 0 30px 80px rgba(0,0,0,.58), inset 0 0 0 1px rgba(255,255,255,.55);
+    color: #3b2d24;
+    opacity: 0; transform: translateY(58px) scale(.9) rotate(-1.2deg);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  #letterOverlay .paper::before {
+    content: ""; position: absolute; left: 12px; top: 12px; right: 12px; bottom: 12px;
+    border: 1px solid rgba(178,136,74,.38); border-radius: 3px; pointer-events: none;
+  }
+  #letterOverlay.unfold .paper {
+    opacity: 1; transform: none;
+    transition: opacity .8s ease .15s, transform .95s cubic-bezier(.2,.85,.25,1) .15s;
+  }
+  #letterOverlay .paper-inner {
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "FangSong", "STFangsong", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+    font-size: clamp(17px, 4.5vw, 21px); line-height: 2.05; letter-spacing: .03em;
+  }
+  #letterOverlay .paper-top { text-align: center; line-height: 1; margin-bottom: clamp(10px, 2.4vw, 18px); }
+  #letterOverlay .paper-top svg { display: inline-block; vertical-align: middle; }
+  #letterOverlay .ln {
+    margin: 0 0 .45em; opacity: 0; transform: translateY(10px);
+    transition: opacity 1.0s ease, transform 1.0s ease;
+  }
+  #letterOverlay .to { font-weight: 700; color: #5a2a20; letter-spacing: .08em; margin-bottom: .55em; }
+  #letterOverlay .sign { text-align: right; margin: .6em 0 0; letter-spacing: .08em; color: #4a3428; }
+  #letterOverlay.read .ln { opacity: 1; transform: none; }
+  #letterOverlay.read .ln:nth-child(2) { transition-delay: .10s; }
+  #letterOverlay.read .ln:nth-child(3) { transition-delay: .50s; }
+  #letterOverlay.read .ln:nth-child(4) { transition-delay: .95s; }
+  #letterOverlay.read .ln:nth-child(5) { transition-delay: 1.50s; }
+  #letterOverlay.read .ln:nth-child(6) { transition-delay: 2.00s; }
+  #letterOverlay.read .ln:nth-child(7) { transition-delay: 2.40s; }
+  #letterOverlay .close-tip {
+    position: absolute; left: 0; right: 0; bottom: calc(3.2% + env(safe-area-inset-bottom, 0px));
+    text-align: center; color: rgba(235,225,205,.55);
+    font: 12px/1.6 -apple-system, "PingFang SC", sans-serif; letter-spacing: .28em;
+    opacity: 0; transition: opacity .8s ease; pointer-events: none;
+  }
+  #letterOverlay.read .close-tip { opacity: 1; transition-delay: 1.8s; }
 </style>
 </head>
 <body>
@@ -78,7 +181,27 @@
   <button id="zreplay" aria-label="重播" title="重播">↻</button>
   <span id="zoomval">100%</span>
 </div>
-<div id="hint">拖动旋转 · 双指缩放 · 轻触点亮</div>
+<div id="hint">拖动旋转 · 双指缩放 · 轻触点亮 · 双击圣诞树看信</div>
+
+<!-- 信笺：开场动画播完后，双击圣诞树打开 -->
+<div id="letterOverlay" aria-hidden="true">
+  <div class="env" aria-hidden="true">
+    <div class="flap"></div>
+    <div class="seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17l-6 3.3 1.3-6.7-5-4.6 6.8-.8z" fill="#7a3c07"/></svg></div>
+  </div>
+  <article class="paper" role="dialog" aria-modal="true" aria-label="给罗梁蜜的一封信">
+    <div class="paper-inner">
+      <div class="paper-top"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17l-6 3.3 1.3-6.7-5-4.6 6.8-.8z" fill="#c79a3e"/></svg></div>
+      <p class="to ln">罗梁蜜：</p>
+      <p class="ln">圣诞快乐呀。</p>
+      <p class="ln">新的一年，愿你想去的漓江边都有好天气，想赢的局都能赢；想说的话有人听，想被夸的时候有人夸，想被哄的时候有人哄。</p>
+      <p class="ln">不用一直那么勇敢，累了就歇一歇，早点睡。</p>
+      <p class="ln">圣诞快乐。</p>
+      <p class="sign ln">—— 我</p>
+    </div>
+  </article>
+  <div class="close-tip">轻触任意处收起</div>
+</div>
 
 <script>
 window.__perf = { n: 0, sum: 0, max: 0 };
@@ -661,7 +784,8 @@ window.__perf = { n: 0, sum: 0, max: 0 };
   }
 
   // ---------- 交互 ----------
-  var angle = 0.7, spin = 0.10, dragging = false, lastX = 0, vel = 0, downT = 0, downX = 0;
+  var angle = 0.7, spin = 0.10, dragging = false, lastX = 0, vel = 0, downT = 0, downX = 0, downY = 0;
+  var lastTapT = 0, lastTapX = 0, lastTapY = 0, lastTouchEvtT = 0;
   var pinchD = 0, pinchZ = 1;
 
   function touchDist(a, b) {
@@ -670,6 +794,7 @@ window.__perf = { n: 0, sum: 0, max: 0 };
   }
 
   function onDown(e) {
+    if (!e.touches && performance.now() - lastTouchEvtT < 800) return;   // 触摸后浏览器补发的鼠标事件，忽略
     if (e.touches && e.touches.length >= 2) {
       dragging = false;
       pinchD = touchDist(e.touches[0], e.touches[1]);
@@ -679,7 +804,7 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     dragging = true;
     pinchD = 0;
     var p = e.touches ? e.touches[0] : e;
-    lastX = p.clientX; downX = p.clientX; downT = performance.now(); vel = 0;
+    lastX = p.clientX; downX = p.clientX; downY = p.clientY; downT = e.timeStamp || performance.now(); vel = 0;
   }
   function onMove(e) {
     if (e.touches && e.touches.length >= 2 && pinchD > 0) {
@@ -696,12 +821,36 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     vel = -dx * 0.006;
     if (e.cancelable) e.preventDefault();
   }
+  // 双击位置是否落在圣诞树区域（场景中央那棵树的包围盒，留得比较宽）
+  function hitTree(clientX, clientY) {
+    var r = STAGE.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var u = (clientX - r.left) / r.width;
+    var v = (clientY - r.top) / r.height;
+    return u > 0.14 && u < 0.86 && v > 0.03 && v < 0.76;
+  }
   function onUp(e) {
+    var isTouch = !!(e.changedTouches && e.changedTouches.length);
+    if (isTouch) lastTouchEvtT = performance.now();
     if (e.touches && e.touches.length < 2) pinchD = 0;
     if (!dragging) return;
     dragging = false;
     var p = (e.changedTouches && e.changedTouches[0]) || e;
-    if (performance.now() - downT < 260 && Math.abs(p.clientX - downX) < 10) flare();
+    var now = e.timeStamp || performance.now();
+    var quick = Math.abs(p.clientX - downX) < 14 && Math.abs(p.clientY - downY) < 14;   // 只看有没有拖动（慢手机也能双击）
+    if (quick) {
+      var isDouble = now - lastTapT < (isTouch ? 2000 : 650) &&
+        Math.abs(p.clientX - lastTapX) < 70 && Math.abs(p.clientY - lastTapY) < 70;
+      if (isDouble && hitTree(p.clientX, p.clientY) && letterReady()) {
+        lastTapT = 0;
+        if (e.cancelable) e.preventDefault();
+        openLetter();
+        if (Math.abs(vel) < 0.002) vel = 0;
+        return;
+      }
+      lastTapT = now; lastTapX = p.clientX; lastTapY = p.clientY;
+      flare();
+    }
     if (Math.abs(vel) < 0.002) vel = 0;
   }
   cv.addEventListener('mousedown', onDown);
@@ -709,8 +858,9 @@ window.__perf = { n: 0, sum: 0, max: 0 };
   window.addEventListener('mouseup', onUp);
   STAGE.addEventListener('touchstart', onDown, { passive: true });
   STAGE.addEventListener('touchmove', onMove, { passive: false });
-  STAGE.addEventListener('touchend', onUp);
+  STAGE.addEventListener('touchend', onUp, { passive: false });
   window.addEventListener('wheel', function (e) {
+    if (letterState) return;            // 信笺打开时不缩放（信纸可滚动）
     setZoom(zoom * (1 - e.deltaY * 0.0014));
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
@@ -744,6 +894,48 @@ window.__perf = { n: 0, sum: 0, max: 0 };
       spawnBurst(SW * 0.78, SH * 0.24, FW_PAL[2]);
     }
   }
+
+  // ---------- 信笺（开场动画放完后，双击圣诞树打开） ----------
+  var LETTER_T = 5.2;                    // 开场动画（标题淡入）完成后的可拆信时间
+  var letterOverlay = document.getElementById('letterOverlay');
+  var letterState = 0;                   // 0 关闭；1 展开中；2 可收起
+  var letterTimers = [];
+  function letterReady() {
+    return (performance.now() / 1000 - t0) >= LETTER_T;
+  }
+  function openLetter() {
+    if (!letterOverlay || letterState) return;
+    letterState = 1;
+    letterOverlay.classList.remove('unfold', 'read');
+    letterOverlay.classList.add('show');
+    letterOverlay.setAttribute('aria-hidden', 'false');
+    hintEl.classList.add('gone');
+    letterTimers.push(setTimeout(function () {
+      if (letterState) letterOverlay.classList.add('unfold');
+    }, 680));
+    letterTimers.push(setTimeout(function () {
+      if (letterState) letterOverlay.classList.add('read');
+    }, 1500));
+    letterTimers.push(setTimeout(function () {
+      if (letterState === 1) letterState = 2;
+    }, 2000));
+  }
+  function closeLetter() {
+    if (!letterOverlay || !letterState) return;
+    for (var i = 0; i < letterTimers.length; i++) clearTimeout(letterTimers[i]);
+    letterTimers.length = 0;
+    letterState = 0;
+    letterOverlay.classList.remove('show', 'unfold', 'read');
+    letterOverlay.setAttribute('aria-hidden', 'true');
+  }
+  if (letterOverlay) {
+    letterOverlay.addEventListener('click', function (e) {
+      if (letterState === 2) { e.stopPropagation(); closeLetter(); }
+    });
+  }
+  window.addEventListener('keydown', function (e) {
+    if (letterState && (e.key === 'Escape' || e.key === 'Esc')) closeLetter();
+  });
 
   // ---------- 代码文字（预渲染滚动） ----------
   var CODE = [
@@ -1078,6 +1270,7 @@ window.__perf = { n: 0, sum: 0, max: 0 };
   }
 
   function replay() {
+    closeLetter();
     t0 = performance.now() / 1000;
     FW.length = 0;
     FWQ.length = 0;
@@ -1313,8 +1506,13 @@ window.__perf = { n: 0, sum: 0, max: 0 };
     buildTree();
     makeSnow();
     requestAnimationFrame(frame);
-    setTimeout(function () { hintEl.classList.add('gone'); }, 6000);
+    setTimeout(function () { hintEl.classList.add('gone'); }, 9000);
   }
+  window.__letterState = function () { return letterState; };
+  window.__openLetter = openLetter;
+  window.__closeLetter = closeLetter;
+  window.__hitTree = hitTree;
+  window.__letterReady = letterReady;
   boot();
 })();
 </script>
